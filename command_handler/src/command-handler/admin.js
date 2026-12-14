@@ -6,30 +6,13 @@ const option = (name, type = 3, required = true) => ({
   required,
 })
 const definitions = {
-  prefix: ['Change the server prefix', option('prefix')],
-  customcommand: [
-    'Create or update a custom command',
-    option('command'),
-    option('description'),
-    option('response'),
-  ],
-  delcustomcmd: ['Remove a custom command', option('command')],
-  togglecommand: ['Enable or disable a command', option('command')],
-  requiredroles: [
-    'Show or toggle allowed roles',
-    option('command'),
-    option('role', 8, false),
-  ],
-  requiredpermissions: [
-    'Show or toggle extra permissions',
-    option('command'),
-    option('permission', 3, false),
-  ],
-  channelcommand: [
-    'Show or toggle allowed channels',
-    option('command'),
-    option('channel', 7, false),
-  ],
+  prefix: require('./commands/prefix')(option),
+  customcommand: require('./commands/customcommand')(option),
+  delcustomcmd: require('./commands/delcustomcmd')(option),
+  togglecommand: require('./commands/togglecommand')(option),
+  requiredroles: require('./commands/requiredroles')(option),
+  requiredpermissions: require('./commands/requiredpermissions')(option),
+  channelcommand: require('./commands/channelcommand')(option),
 }
 
 function install(handler) {

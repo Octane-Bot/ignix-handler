@@ -1,0 +1,25 @@
+{
+  "name": "ignix-handler",
+  "version": "1.1.0",
+  "description": "",
+  "homepage": "https://github.com/Octane-Bot/ignix-handler#readme",
+  "bugs": {
+    "url": "https://github.com/Octane-Bot/ignix-handler/issues"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Octane-Bot/ignix-handler.git"
+  },
+  "type": "commonjs",
+  "main": "src/index.js",
+  "scripts": {
+    "test": "node --test"
+  },
+  "dependencies": {
+    "discord.js": "^14.28.1",
+    "mongoose": "^9.12.1"
+  },
+  "engines": {
+    "node": ">=22.12.0"
+  }
+}

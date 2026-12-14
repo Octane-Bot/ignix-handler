@@ -11,10 +11,9 @@
     "url": "git+https://github.com/Octane-Bot/ignix-handler.git"
   },
   "type": "commonjs",
-  "main": "src/index.js",
+  "main": "command_handler/src/index.js",
   "scripts": {
-    "test": "node --test",
-    "start": "node --env-file=.env demo/bot.js"
+    "test": "node --test"
   },
   "dependencies": {
     "discord.js": "^14.28.1",
