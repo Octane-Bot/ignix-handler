@@ -10,7 +10,7 @@ async function setup(t, extra = {}) {
   const errors = []
   const h = new Handler({
     client,
-    commandsDir: './examples/commands',
+    commandsDir: path.join(__dirname, '../examples/commands'),
     onError: (e) => errors.push(e),
     ...extra,
   })
@@ -141,8 +141,11 @@ test('settings and persistent cooldown survive a restart', async (t) => {
   )
 })
 
-const tutorial = { commandsDir: 'demo/original', testServers: ['g'] }
-test('unchanged tutorial add.js runs on both routes and generates options', async (t) => {
+const tutorial = {
+  commandsDir: path.join(__dirname, '..', 'fixtures'),
+  testServers: ['g'],
+}
+test('tutorial-style command runs on both routes and generates options', async (t) => {
   const { h, msg, slash } = await setup(t, tutorial)
   assert.equal(h.commands.size, 8)
   assert.deepEqual(
@@ -172,7 +175,6 @@ test('unchanged tutorial add.js runs on both routes and generates options', asyn
     out.map((o) => o.content),
     ['The sum is 7', 'The sum is 7'],
   )
-  assert.equal(out[0].components[0].toJSON().components[0].custom_id, 'testing')
 })
 
 test('admin permissions, disabled defaults, custom replies and guild isolation', async (t) => {

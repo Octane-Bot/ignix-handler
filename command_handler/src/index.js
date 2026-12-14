@@ -1,4 +1,4 @@
-const CommandHandler = require('./CommandHandler')
+const CommandHandler = require('./command-handler/CommandHandler')
 
 module.exports = class Main extends CommandHandler {
   constructor(options = {}) {

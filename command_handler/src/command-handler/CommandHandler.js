@@ -1,5 +1,9 @@
-const Store = require('./Store')
-const { modules, load, sync, rules, validName, check } = require('./commands')
+const Store = require('../models/Store')
+const { modules, load, rules, validName, check } = require('./Command')
+const sync = require('./SlashCommands')
+const events = require('../event-handler/EventHandler')
+const validate = require('./validations/runtime')
+const cooldown = require('../util/Cooldowns')
 
 class CommandHandler {
   commands = new Map()
@@ -50,11 +54,7 @@ class CommandHandler {
     }
     this.ready = this.initialize()
     this.ready.catch(this.onError)
-    this.listen('messageCreate', (m) => this.run(m))
-    this.listen('interactionCreate', (i) => {
-      if (i.isChatInputCommand?.() || i.isAutocomplete?.())
-        return this.run(i, true)
-    })
+    events.register(this)
     if (config.syncSlash && commandsDir) {
       if (client.isReady?.()) this.syncSlash().catch(this.onError)
       else this.listen('clientReady', () => this.syncSlash())
@@ -83,11 +83,8 @@ class CommandHandler {
       if (c.type) await c.init?.(client, this)
       else await c.init?.({ ...context, command: c })
     }
-    require('./tutorial').events(this, modules)
-    for (const [, start] of modules(config.featuresDir)) {
-      const stop = await start(this, client)
-      if (typeof stop === 'function') this.cleanup.push(stop)
-    }
+    events.events(this, modules)
+    await require('../util/FeatureHandler')(this, modules)
     for (const [name, listener] of modules(config.eventsDir)) {
       this.listen(name, (...args) => listener(...args, context))
     }
@@ -229,43 +226,8 @@ class CommandHandler {
       reply,
     }
     try {
-      const policy = {
-        ...c,
-        ...this.store.get('rules:' + guildId + ':' + c.name),
-      }
-      policy.permissions = [
-        ...new Set([...(c.permissions || []), ...(policy.permissions || [])]),
-      ]
-      if (
-        policy.enabled === false ||
-        (c.testOnly && !this.config.testServers?.includes(guildId)) ||
-        (c.guildOnly && !guildId) ||
-        (c.ownerOnly && !this.config.owners?.includes(user.id)) ||
-        (policy.channels?.length &&
-          !policy.channels.includes(input.channelId)) ||
-        (policy.roles?.length &&
-          !policy.roles.some((id) => input.member?.roles?.cache?.has(id))) ||
-        (policy.permissions?.length &&
-          !(
-            input.memberPermissions ??
-            input.member?.permissionsIn?.(input.channel)
-          )?.has(policy.permissions))
-      ) {
-        return deny('This command is unavailable here or you lack access.')
-      }
-      if (
-        !auto &&
-        (args.length < (c.minArgs ?? 0) ||
-          args.length > (c.maxArgs ?? Infinity))
-      ) {
-        return deny(
-          c.correctSyntax
-            ?.replaceAll('{PREFIX}', () => prefix)
-            .replaceAll('{ARGS}', () => c.expectedArgs || '') ||
-            c.usage ||
-            'Invalid argument count.',
-        )
-      }
+      const reason = validate(ctx, input, auto)
+      if (reason) return deny(reason)
       if (!auto && slash && c.defer)
         await input.deferReply(
           c.deferReply === 'ephemeral' ? { flags: 64 } : {},
@@ -296,44 +258,8 @@ class CommandHandler {
             .map((value) => ({ name: value, value })),
         )
       }
-      const scope =
-        c.cooldownScope === 'global'
-          ? '*'
-          : c.cooldownScope === 'member'
-            ? user.id + ':' + guildId
-            : c.cooldownScope === 'guild'
-              ? guildId || user.id
-              : user.id
-      const key = 'cooldown:' + c.name + ':' + scope
-      const timers = c.persistent ? this.store : this.timers
-      ctx.setCooldown = (ms) => {
-        check(Number.isSafeInteger(ms) && ms >= 0, 'cooldown')
-        return timers.update(key, () => (ms ? Date.now() + ms : null))
-      }
-      ctx.cancelCooldown = () => ctx.setCooldown(0)
-      ctx.updateCooldown = (date) =>
-        ctx.setCooldown(Math.max(0, date.getTime() - Date.now()))
-      const settings = this.config.cooldownConfig || {}
-      const bypass =
-        settings.botOwnersBypass && this.botOwners.includes(user.id)
-      let remaining = 0
-      if (!bypass && (c.cooldown || timers.get(key)))
-        await timers.update(key, (expires) => {
-          const now = Date.now()
-          if (expires > now) {
-            remaining = expires - now
-            return expires
-          }
-          return c.cooldown ? now + c.cooldown : null
-        })
-      if (remaining)
-        return deny(
-          (
-            c.cooldowns?.errorMessage ||
-            settings.errorMessage ||
-            'Try again in {TIME}.'
-          ).replaceAll('{TIME}', Math.ceil(remaining / 1000) + 's'),
-        )
+      const wait = await cooldown(ctx)
+      if (wait) return deny(wait)
       const result = await c.callback(ctx)
       if (
         typeof result === 'string' ||

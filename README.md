@@ -1,10 +1,15 @@
 # Ignix Handler 1.1
 
-## Start the included bot
+The standalone package is in `command_handler/`. Use Node.js 22.12 or later. Run `npm ci` and `npm test` from that folder or the repository root. Both entry points load the same handler. Your existing bot supplies the Discord client and handles login.
 
-Use Node.js 22.12+ and run `npm ci`, then `npm test`. Copy .env.example to .env and enter TOKEN and TEST_GUILD_ID. Never share this file. OWNER_ID and MONGO_URI are optional. Enable Message Content Intent in the Discord developer portal and invite your bot with bot and applications.commands scopes plus View Channel and Send Messages. Run `npm start`. Try !add 2 3, !sum 2 3 and /add in the test server. Keep ignix-state.json between runs. The bot uses a single process.
+## Folder layout
 
-The demo uses demo/commands and demo/events. The unchanged tutorial command in demo/original is only a test fixture. The demo adds decimal support, input checks, and a working button.
+- `command_handler/src/command-handler/commands/` contains the seven administration command definitions.
+- `command_handler/src/command-handler/validations/` separates syntax and runtime checks. The alternate `run-time` spelling points to the same runtime implementation.
+- `command_handler/src/event-handler/events/` contains message and interaction handlers and filters.
+- `command_handler/src/models/` contains the shared settings store for MongoDB, local files and memory.
+- `command_handler/src/util/` contains cooldowns, feature loading and file discovery.
+- `command_handler/examples/commands/` contains optional example commands. Only load the commands you want to use.
 
 ## Episode 35 compatibility
 
@@ -20,7 +25,7 @@ The demo uses demo/commands and demo/events. The unchanged tutorial command in d
 
 CommonJS handler for a discord.js v14 client using the clientReady event. Use Node 22.12+ with current discord.js. The handler accepts your existing client. The bot project supplies discord.js and handles login.
 
-Run `npm ci` and `npm test` in the extracted folder. From the bot project, run `npm install ./ignix-handler` if the extracted folder is inside it. Copy examples/commands to your bot's commands folder. Add this before login inside your async startup function.
+If you place the command_handler folder inside your bot project, run `npm install ./command_handler` from the bot project. Copy the optional examples into your commands folder to try them. Add this before login inside your async startup function.
 
 ```js
 const Handler = require('ignix-handler')
